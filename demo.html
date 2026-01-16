@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis API - Live Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 3rem;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-size: 2.5rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 2rem;
+        }
+
+        .input-section {
+            margin-bottom: 2rem;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 120px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 2rem;
+            padding: 2rem;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result.positive {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+        }
+
+        .result.negative {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .result.neutral {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+        }
+
+        .sentiment-label {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+        }
+
+        .confidence {
+            text-align: center;
+            font-size: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .scores {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .score-card {
+            background: rgba(255, 255, 255, 0.5);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .score-label {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .score-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .examples {
+            margin-top: 2rem;
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 10px;
+        }
+
+        .examples h3 {
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .example-btn {
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            margin: 0.25rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .example-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🔮 Sentiment Analysis</h1>
+        <p class="subtitle">Enter text to analyze its emotional tone</p>
+
+        <div class="input-section">
+            <textarea id="textInput"
+                placeholder="Type or paste your text here... Try something like 'I love this product!' or 'This is terrible!'"></textarea>
+        </div>
+
+        <button class="btn" id="analyzeBtn" onclick="analyzeSentiment()">
+            Analyze Sentiment
+        </button>
+
+        <div class="result" id="result">
+            <div class="sentiment-label" id="sentimentLabel"></div>
+            <div class="confidence" id="confidenceText"></div>
+            <div class="scores">
+                <div class="score-card">
+                    <div class="score-label">Positive</div>
+                    <div class="score-value" id="positiveScore"></div>
+                </div>
+                <div class="score-card">
+                    <div class="score-label">Neutral</div>
+                    <div class="score-value" id="neutralScore"></div>
+                </div>
+                <div class="score-card">
+                    <div class="score-label">Negative</div>
+                    <div class="score-value" id="negativeScore"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="examples">
+            <h3>Try these examples:</h3>
+            <button class="example-btn"
+                onclick="setExample('I absolutely love this product! It\'s amazing and works perfectly!')">Positive</button>
+            <button class="example-btn"
+                onclick="setExample('This is the worst experience ever. Completely disappointed.')">Negative</button>
+            <button class="example-btn"
+                onclick="setExample('The product arrived on time. It was as described.')">Neutral</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://sentiment-api-production.up.railway.app/analyze';
+        // Fallback to mock data if API is unavailable
+        const USE_MOCK = true;
+
+        function setExample(text) {
+            document.getElementById('textInput').value = text;
+        }
+
+        function mockAnalyze(text) {
+            const positiveWords = ['love', 'great', 'excellent', 'amazing', 'wonderful', 'fantastic'];
+            const negativeWords = ['hate', 'terrible', 'horrible', 'worst', 'awful', 'bad'];
+
+            const textLower = text.toLowerCase();
+            const hasPositive = positiveWords.some(word => textLower.includes(word));
+            const hasNegative = negativeWords.some(word => textLower.includes(word));
+
+            if (hasPositive && !hasNegative) {
+                return {
+                    sentiment: 'positive',
+                    confidence: 0.85,
+                    scores: { positive: 0.85, neutral: 0.10, negative: 0.05 }
+                };
+            } else if (hasNegative && !hasPositive) {
+                return {
+                    sentiment: 'negative',
+                    confidence: 0.82,
+                    scores: { positive: 0.08, neutral: 0.10, negative: 0.82 }
+                };
+            } else {
+                return {
+                    sentiment: 'neutral',
+                    confidence: 0.65,
+                    scores: { positive: 0.25, neutral: 0.50, negative: 0.25 }
+                };
+            }
+        }
+
+        async function analyzeSentiment() {
+            const text = document.getElementById('textInput').value.trim();
+
+            if (!text) {
+                alert('Please enter some text to analyze');
+                return;
+            }
+
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = true;
+            btn.textContent = 'Analyzing...';
+
+            try {
+                let data;
+
+                if (USE_MOCK) {
+                    // Use mock data for demo
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    data = mockAnalyze(text);
+                } else {
+                    // Real API call
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ text: text })
+                    });
+                    data = await response.json();
+                }
+
+                displayResult(data);
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error analyzing text. Using demo mode.');
+                const data = mockAnalyze(text);
+                displayResult(data);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Analyze Sentiment';
+            }
+        }
+
+        function displayResult(data) {
+            const result = document.getElementById('result');
+            result.className = `result show ${data.sentiment}`;
+
+            document.getElementById('sentimentLabel').textContent = data.sentiment;
+            document.getElementById('confidenceText').textContent =
+                `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
+
+            document.getElementById('positiveScore').textContent =
+                `${(data.scores.positive * 100).toFixed(0)}%`;
+            document.getElementById('neutralScore').textContent =
+                `${(data.scores.neutral * 100).toFixed(0)}%`;
+            document.getElementById('negativeScore').textContent =
+                `${(data.scores.negative * 100).toFixed(0)}%`;
+        }
+
+        // Allow Enter key to submit
+        document.getElementById('textInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                analyzeSentiment();
+            }
+        });
+    </script>
+</body>
+
+</html>
